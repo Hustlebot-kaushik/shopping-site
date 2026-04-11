@@ -15,36 +15,39 @@ const userType = localStorage.getItem('user_type') || 'guest';
 const widget = document.createElement('div');
 widget.id = 'friction-prediction-widget';
 widget.innerHTML = `
-  <div style="font-family: 'Poppins', sans-serif; position: fixed; bottom: 20px; right: 20px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid #e0e0e0; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 9999; font-size: 14px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); min-width: 200px;">
+  <div style="font-family: 'Poppins', sans-serif; position: fixed; bottom: 20px; right: 20px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid #e0e0e0; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 9999; font-size: 14px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); min-width: 250px; max-width: 320px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-        <strong style="color: #333;">Live Friction</strong>
-        <span id="friction-indicator" style="height: 8px; width: 8px; border-radius: 50%; background-color: #4CAF50; display: inline-block;"></span>
+        <strong style="color: #333;">Live AI Friction</strong>
+        <span id="friction-indicator" style="height: 10px; width: 10px; border-radius: 50%; background-color: #4CAF50; display: inline-block;"></span>
     </div>
-    <div id="friction-score" style="color: #4CAF50; font-weight: 600; font-size: 16px;">Detecting...</div>
+    <div id="friction-score" style="color: #4CAF50; font-weight: 600; font-size: 16px; margin-bottom: 4px;">Detecting...</div>
+    <div id="friction-narrative" style="color: #666; font-size: 12px; line-height: 1.3;">AI is analyzing session...</div>
   </div>
 `;
 document.body.appendChild(widget);
 
 const scoreSpan = document.getElementById('friction-score');
 const indicator = document.getElementById('friction-indicator');
+const narrativeSpan = document.getElementById('friction-narrative');
 
 // Customize your API URL below to point to your friction detection project backend
-const apiUrl = localStorage.getItem('friction_api_url') || "http://127.0.0.1:5000/api/predict/direct";
+const apiUrl = localStorage.getItem('friction_api_url') || "http://127.0.0.1:5000/api/track";
 
 // Initialize the tracker
 window.frictionApi = createFrictionTracker({
   apiUrl: apiUrl, 
   sessionId: sessionId,
-  userType: userType,
-  flushIntervalMs: 5000, // Flush every 5 seconds for "live" feel
+  userId: localStorage.getItem('rewear_username') || userType,
   onPrediction: (data, statusCode) => {
-    if (data && data.prediction !== undefined) {
-      let predStr = String(data.prediction).toLowerCase();
-      if (predStr.includes('high') || (typeof data.prediction === 'number' && data.prediction >= 0.7)) {
+    if (data && data.prediction) {
+      let level = data.prediction.friction_level;
+      let narrative = data.prediction.narrative || '';
+      narrativeSpan.innerText = narrative;
+      if (level === 'High') {
          scoreSpan.innerText = 'High Friction Detected';
          scoreSpan.style.color = '#F44336';
          indicator.style.backgroundColor = '#F44336';
-      } else if (predStr.includes('low') || (typeof data.prediction === 'number' && data.prediction < 0.3)) {
+      } else if (level === 'Low') {
          scoreSpan.innerText = 'Smooth Experience';
          scoreSpan.style.color = '#4CAF50';
          indicator.style.backgroundColor = '#4CAF50';
@@ -86,7 +89,7 @@ window.addEventListener('error', (e) => {
 
 // Initial flush after a second to register the page load context
 setTimeout(() => {
-    window.frictionApi.flushNow();
+    // page_view already emitted inside init
 }, 1000);
 
 // Specific Amazon-like Feature Tracking
@@ -162,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.removeItem('rewear_username');
                 // Drop tracking session
                 sessionStorage.removeItem('friction_session_id');
-                window.frictionApi.flushNow();
+                window.frictionApi.trackClick();
                 alert('You have successfully signed out!');
                 window.location.href = 'homepage.html';
             });
