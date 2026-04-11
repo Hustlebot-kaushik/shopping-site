@@ -31,7 +31,7 @@ const indicator = document.getElementById('friction-indicator');
 const narrativeSpan = document.getElementById('friction-narrative');
 
 // Customize your API URL below to point to your friction detection project backend
-const apiUrl = localStorage.getItem('friction_api_url') || "http://127.0.0.1:5000/api/track";
+const apiUrl = localStorage.getItem('friction_api_url') || "https://sixty-ears-remain.loca.lt/api/track";
 
 // Initialize the tracker
 window.frictionApi = createFrictionTracker({
